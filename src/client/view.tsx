@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-interface Skill { name: string; title: string; summary: string; tag: string }
+interface Skill { name: string; title: string; summary: string; tag: string; modelInvocable?: boolean }
 
 interface Payload {
   skills?: Skill[]
@@ -30,6 +30,9 @@ const T_NOMATCH = '\u6ca1\u6709\u5339\u914d\u7684\u6280\u80fd'
 const T_COPIED = '\u5df2\u63d2\u5165'
 const T_REFRESH = '\u5237\u65b0'
 const T_CLICK_HINT = '\u70b9\u51fb\u5f15\u7528'
+const T_MANUAL_ONLY = '\u4ec5\u624b\u52a8'
+const T_MANUAL_HINT = '\u4ec5\u624b\u52a8\uff1a\u6a21\u578b\u4e0d\u4f1a\u81ea\u52a8\u89e6\u53d1\uff0c\u9700\u8981\u4f60\u6572 /'
+const T_MANUAL_FILTER = '\u4ec5\u624b\u52a8\u8c03\u7528'
 
 function fallbackCopy(text: string, done: () => void): void {
   try {
@@ -96,6 +99,7 @@ export function SkillView() {
   const [tag, setTag] = useState('')
   const [copied, setCopied] = useState('')
   const [busy, setBusy] = useState(false)
+  const [manualOnly, setManualOnly] = useState(false)
 
   const load = useCallback(async (force: boolean) => {
     setBusy(true)
@@ -130,10 +134,13 @@ export function SkillView() {
     const q = query.trim().toLowerCase()
     return list.filter((s) => {
       if (tag && s.tag !== tag) return false
+      if (manualOnly && s.modelInvocable !== false) return false
       if (!q) return true
       return (s.name + ' ' + s.title + ' ' + s.summary + ' ' + s.tag).toLowerCase().includes(q)
     })
-  }, [list, query, tag])
+  }, [list, query, tag, manualOnly])
+
+  const manualCount = useMemo(() => list.filter((s) => s.modelInvocable === false).length, [list])
 
   const copy = (name: string) => {
     const text = '/' + name
@@ -187,6 +194,17 @@ export function SkillView() {
             ))}
           </div>
         )}
+        {manualCount > 0 && (
+          <div className="dsh-sp-chips">
+            <button
+              type="button"
+              className={'dsh-sp-chip is-manual' + (manualOnly ? ' is-on is-manual-on' : '')}
+              onClick={() => setManualOnly(!manualOnly)}
+            >
+              {T_MANUAL_FILTER} {manualCount}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="dsh-sp-list">
@@ -209,6 +227,7 @@ export function SkillView() {
               <span className="dsh-sp-dot" style={{ background: TAG_COLOR[s.tag] ?? '#888' }} />
               <strong className="dsh-sp-title">{s.title}</strong>
               <span className="dsh-sp-tag">{s.tag}</span>
+              {s.modelInvocable === false && <span className="dsh-sp-manual" title={T_MANUAL_HINT + s.name}>{T_MANUAL_ONLY}</span>}
             </div>
             {s.summary !== '' && <div className="dsh-sp-summary">{s.summary}</div>}
             <div className="dsh-sp-name">

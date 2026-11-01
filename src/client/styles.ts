@@ -19,6 +19,9 @@ const CSS = `
 .dsh-sp-dot{width:7px;height:7px;border-radius:4px;flex:0 0 auto;display:inline-block}
 .dsh-sp-title{font-size:13px;font-weight:600}
 .dsh-sp-tag{font-size:11px;opacity:.45}
+.dsh-sp-manual{font-size:10px;line-height:14px;padding:0 5px;border-radius:7px;opacity:.8;border:1px dashed var(--dsw-alias-border-1,rgba(128,128,128,.5));color:var(--dsw-alias-text-2,inherit);white-space:nowrap}
+.dsh-sp-chip.is-manual{border-style:dashed;opacity:.85}
+.dsh-sp-chip.is-manual-on{background:transparent;color:inherit;border-color:var(--dsw-alias-accent,#4d6bfe);opacity:1}
 .dsh-sp-summary{font-size:12px;line-height:17px;opacity:.72}
 .dsh-sp-name{font-size:11px;opacity:.5;font-family:ui-monospace,monospace}
 .dsh-sp-empty{padding:18px 12px;font-size:12px;opacity:.55;text-align:center}

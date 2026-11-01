@@ -11,6 +11,9 @@
  * Each skill may carry a meta.yaml next to SKILL.md:
  *   display-name-zh / summary-cn / tag
  *
+ * SKILL.md frontmatter is read for the invocation switches:
+ *   disable-model-invocation: true  -> 只能手动 /名字，模型不会自动调用
+ *
  * Results are cached for CACHE_TTL_MS; GET /skill-panel/skills?refresh=1 forces a rescan.
  */
 import { readdir, readFile } from 'node:fs/promises'
@@ -26,6 +29,8 @@ interface Skill {
   title: string
   summary: string
   tag: string
+  /** false = frontmatter 写了 disable-model-invocation: true */
+  modelInvocable: boolean
 }
 
 interface Snapshot {
@@ -71,6 +76,32 @@ function parseMeta(text: string): Record<string, string> {
   return out
 }
 
+const TRUTHY = new Set(['true', 'yes', 'on', '1'])
+
+/**
+ * Read the YAML frontmatter block of SKILL.md and report whether the model may
+ * invoke this skill on its own. A missing file or missing key means "yes".
+ */
+function modelInvocableFrom(raw: string): boolean {
+  // Strip a UTF-8 BOM before looking for the opening fence.
+  const text = raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw
+  if (!text.startsWith('---')) return true
+  const end = text.indexOf('\n---', 3)
+  const fm = end === -1 ? text.slice(3) : text.slice(3, end)
+  for (const line of fm.split(/\r?\n/)) {
+    const m = /^\s*disable-model-invocation\s*:\s*(.*)$/i.exec(line)
+    if (!m) continue
+    let v = m[1].trim()
+    if (v.length >= 2) {
+      const a = v[0]
+      const b = v[v.length - 1]
+      if ((a === '"' && b === '"') || (a === "'" && b === "'")) v = v.slice(1, -1)
+    }
+    return !TRUTHY.has(v.toLowerCase())
+  }
+  return true
+}
+
 interface Entry {
   name: string
   isDirectory(): boolean
@@ -83,11 +114,18 @@ async function readOne(root: string, name: string, errors: string[]): Promise<Sk
   } catch {
     /* meta.yaml optional */
   }
+  let invocable = true
+  try {
+    invocable = modelInvocableFrom(await readFile(join(root, name, 'SKILL.md'), 'utf8'))
+  } catch {
+    /* SKILL.md missing: leave it invocable, the provider drops it anyway */
+  }
   return {
     name,
     title: meta[KEY_TITLE] ?? name,
     summary: meta[KEY_SUMMARY] ?? '',
     tag: meta[KEY_TAG] ?? DEFAULT_TAG,
+    modelInvocable: invocable,
   }
 }
 

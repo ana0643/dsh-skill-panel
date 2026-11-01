@@ -11,6 +11,10 @@ English | [中文](README.zh.md)
 - **Chinese names** -- `display-name-zh` / `summary-cn` / `tag` from `meta.yaml`; falls back to the directory name.
 - **Search and filter** -- a text box plus category chips.
 - **One-click copy** -- clicking a row copies `/skill-name`; `navigator.clipboard` with a `execCommand` fallback.
+- **Manual-only badge** -- reads each `SKILL.md` frontmatter; a skill with
+  `disable-model-invocation: true` gets a dashed `仅手动` chip and is counted in a
+  `仅手动调用 N` filter at the top. Those skills never fire on their own -- you must
+  type `/skill-name` (or click the row) yourself.
 
 ## Install
 
