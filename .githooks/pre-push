@@ -1,0 +1,42 @@
+#!/bin/sh
+# pre-push：推送前屏蔽本机敏感信息
+# 用途：拦下家目录绝对路径、API key、token 等不应公开的内容
+# 启用：git config core.hooksPath .githooks
+
+fail=0
+range=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null)
+if [ -z "$range" ]; then
+    range=$(git rev-parse HEAD~1 2>/dev/null || echo "")
+fi
+
+echo "[pre-push] 扫描待推送内容中的敏感信息..."
+
+# 1) 本机绝对路径（Windows 家目录 / 工作区）
+pat_path='(C:\\\\Users\\\\[A-Za-z0-9_]+|D:\\\\Workspace|/Users/[A-Za-z0-9_]+/|/home/[A-Za-z0-9_]+/)'
+if git grep -nIE "$pat_path" HEAD -- ':!*.lock' ':!pnpm-lock.yaml' ':!.githooks/*' 2>/dev/null; then
+    echo "[pre-push] ✗ 发现本机绝对路径，请改成 homedir()/env" >&2
+    fail=1
+fi
+
+# 2) 常见凭据格式
+pat_secret='(ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+if git grep -nIE "$pat_secret" HEAD -- ':!*.lock' ':!pnpm-lock.yaml' ':!.githooks/*' 2>/dev/null; then
+    echo "[pre-push] ✗ 发现疑似密钥/私钥" >&2
+    fail=1
+fi
+
+# 3) 明文口令赋值
+pat_pw='(password|passwd|secret|api[_-]?key)[[:space:]]*[=:][[:space:]]*["'"'"'][^"'"'"']{8,}["'"'"']'
+if git grep -nIiE "$pat_pw" HEAD -- '*.ts' '*.tsx' '*.js' '*.json' '*.yml' ':!pnpm-lock.yaml' ':!.githooks/*' 2>/dev/null; then
+    echo "[pre-push] ✗ 发现明文口令赋值" >&2
+    fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+    echo "" >&2
+    echo "[pre-push] 已阻止推送。确认这些内容可以公开后，用 git push --no-verify 强制推送。" >&2
+    exit 1
+fi
+
+echo "[pre-push] ✓ 未发现敏感信息，放行。"
+exit 0
