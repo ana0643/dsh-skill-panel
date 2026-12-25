@@ -105,6 +105,7 @@ function modelInvocableFrom(raw: string): boolean {
 interface Entry {
   name: string
   isDirectory(): boolean
+  isSymbolicLink(): boolean
 }
 
 async function readOne(root: string, name: string, errors: string[]): Promise<Skill | null> {
@@ -139,10 +140,16 @@ async function scan(): Promise<Snapshot> {
     try {
       entries = (await readdir(root, { withFileTypes: true })) as Entry[]
     } catch (error) {
-      errors.push(root + ': ' + (error instanceof Error ? error.message : String(error)))
+      // A root that simply is not there is normal (~/.dsh/skills is optional);
+      // only surface errors for roots that exist but cannot be read.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        errors.push(root + ': ' + (error instanceof Error ? error.message : String(error)))
+      }
       continue
     }
-    const dirs = entries.filter((e) => e.isDirectory())
+    // `_disabled/` and other underscore dirs are archives, not skills.
+    // On Windows, junctions report isDirectory()=false and isSymbolicLink()=true.
+    const dirs = entries.filter((e) => (e.isDirectory() || e.isSymbolicLink()) && !/^_/.test(e.name))
     const loaded = await Promise.all(dirs.map((e) => readOne(root, e.name, errors)))
     for (const skill of loaded) {
       if (skill !== null) byName.set(skill.name, skill)

@@ -43,7 +43,7 @@ export function apply(ctx: ClientContext): void {
         kind: TAB_KIND,
         priority: 'extension',
         title: () => LABEL,
-        guide: [{ order: 20, title: () => LABEL, description: () => DESC, icon: Glyph }],
+        guide: [{ id: 'skills', order: 20, title: () => LABEL, description: () => DESC, icon: Glyph }],
       }),
     'dsh-skill-panel: type',
   )
