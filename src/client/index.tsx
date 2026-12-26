@@ -1,17 +1,11 @@
 /**
  * dsh-skill-panel -- client half. Two-stage right-sidebar registration.
  */
-import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import { SkillView } from './view.tsx'
 import { adoptStyles } from './styles.ts'
-
-declare module '@deepseek-ai/dsh-client-ui-slots' {
-  interface SlotMap {
-    'sidebar.right.pane.tab': { kind: 'keyed'; scope: 'session' }
-    'sidebar.right.pane.tab.title': { kind: 'keyed'; scope: 'session' }
-  }
-}
 
 export const inject = ['slots', 'sidebarRightTabs']
 
@@ -33,7 +27,7 @@ function Glyph({ size = 16 }: { size?: number }) {
   )
 }
 
-export function apply(ctx: ClientContext): void {
+export function apply(ctx: Context): void {
   adoptStyles()
 
   ctx.effect(
